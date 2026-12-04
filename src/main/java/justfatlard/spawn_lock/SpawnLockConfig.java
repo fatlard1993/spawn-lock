@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
@@ -78,7 +79,11 @@ public final class SpawnLockConfig {
 	public void save() {
 		try {
 			Files.createDirectories(FILE.getParent());
-			Files.writeString(FILE, GSON.toJson(this));
+			// Written beside it and moved over it whole: a write cut short in place leaves an empty
+			// file, which reads as no file, and the fresh config saved over it opens the door.
+			Path tmp = FILE.resolveSibling(FILE.getFileName() + ".tmp");
+			Files.writeString(tmp, GSON.toJson(this));
+			Files.move(tmp, FILE, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 		} catch (IOException e) {
 			Main.LOGGER.warn("Could not write {}: {}", FILE, e.getMessage());
 		}
