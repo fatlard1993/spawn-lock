@@ -20,6 +20,13 @@ For what the mod is and how it plays, see [README.md](README.md).
 same and reports one line. Pandorical is compiled against as a sibling project
 (`../pandorical`), the way every suite mod that touches it does.
 
+## Testing
+
+`./gradlew runGameTest` runs the gametests on a headless server, no window and no xvfb;
+`./gradlew verify` compiles and runs them; `-Ptest.level=full` is the thorough run. They are
+server tests because the mod is server-only and a client never loads it. They live in
+`src/gametest`, listed under `fabric-gametest` in its `fabric.mod.json`.
+
 ## Trying it
 
 Set a password with `/spawnlock set <word>` as an operator, log out and back in, and you are
