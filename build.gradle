@@ -72,29 +72,7 @@ jar {
 	}
 }
 
-// The game window is 854x480 unless it is told otherwise, and a screenshot taken larger than the
-// window leaves the HUD laid out for the small one. Size the window to the picture, and run under
-// an xvfb screen at least as big:
-// xvfb-run -a -s "-screen 0 2048x1152x24" ./gradlew :runClientGameTest
-tasks.matching { it.name == "runClientGameTest" }.configureEach {
-	// Silent: OpenAL's null device, the same as gametest.gradle gives the rest of the suite.
-	environment("ALSOFT_DRIVERS", "null")
-	systemProperty("pandorical.pictures", project.hasProperty("pictures"))
-	// Full size only for pictures: software rendering draws the small default window far faster.
-	if (project.hasProperty("pictures")) args("--width", "1920", "--height", "1080")
-}
-
-// src/gametest: the showcase pictures for the readme and the mod page. It opens a window:
-// run it under xvfb-run.
-fabricApi {
-	configureTests {
-		createSourceSet = true
-		modId = "spawn-lock-gametest"
-		enableGameTests = false
-		enableClientGameTests = true
-		eula = true
-	}
-}
-
-// Pandorical's test kit, Pictures included.
-apply from: file("../pandorical/testsupport.gradle")
+// src/gametest: server gametests, run headless by ./gradlew runGameTest (or verify). The mod is
+// server-only, so a client gametest never loaded it, and its tests used to pass with it absent.
+// The suite's shared setup reads the test manifest and sets up the server run from it.
+apply from: file("../pandorical/gametest.gradle")
