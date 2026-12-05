@@ -14,7 +14,7 @@ A Minecraft Fabric mod. A pen at the spawn, for two kinds of people: the ones wh
 
 ## Setting the password
 
-`/spawnlock set <password>` as an operator, or edit `config/spawn-lock.json` and restart. Setting it forgets everyone, passes and all, so the new word is asked of all. `/spawnlock forget` asks everyone again without changing it. `/spawnlock off` removes it, and the server says so in its log at every start until one is set again: an open door is never quiet. The jail works with or without a password.
+`/spawnlock set <password>` as an operator, or edit `config/spawn-lock.json` and restart. Setting it forgets everyone, passes and all, so the new word is asked of all. `/spawnlock forget` asks everyone again without changing it. `/spawnlock off` removes it, and the server says so in its log at every start until one is set again: an open door is never quiet. A config file that is there but cannot be read never counts as no password: it is copied aside to `spawn-lock.json.bad`, left untouched, and the door shuts to everyone, with no word that opens it, until the file is fixed and `/spawnlock reload` is run from the console, or a new password is set with `/spawnlock set`. The log says so at the start and at every arrival. The jail works with or without a password.
 
 The same file holds the timeout (`timeoutSeconds`, 90), the number of tries (`attempts`, 3), the pen radius (`penRadius`, 16), how often the memory is wiped (`clearEveryDays`, 0 for never), the current jails, the passes, and the memory itself, so a name can be let in ahead of time by writing it there with the address it will come from. Edit it while the server runs and say `/spawnlock reload`, or the next save writes over your edit.
 

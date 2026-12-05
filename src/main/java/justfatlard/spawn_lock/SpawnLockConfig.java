@@ -15,7 +15,7 @@ import net.fabricmc.loader.api.FabricLoader;
  *
  * <p>One file, {@code config/spawn-lock.json}, written by hand or by {@code /spawnlock
  * set}. An empty password turns the door off, loudly, so a server that forgot to set one does
- * not quietly stand open. Remembered logins are name and address together: in offline mode a
+ * not quietly stand open. A file that is there and will not read shuts the door instead. Remembered logins are name and address together: in offline mode a
  * name is a claim anyone can make, and the address is what makes it the same person coming
  * back rather than the same name. Anyone remembered walks straight in, for good by default;
  * a server that wants the word said again now and then sets how often the memory is wiped.
@@ -54,29 +54,78 @@ public final class SpawnLockConfig {
 	/** Jailed players by name: the epoch millisecond they are freed, or -1 for until an operator says so. */
 	public Map<String, Long> jails = new HashMap<>();
 
+	/**
+	 * The file is there and could not be read. The door then stays shut with no word that opens
+	 * it, and nothing is written over the file, until it reads again or an operator sets a new
+	 * password or turns the door off. Never saved: transient.
+	 */
+	private transient boolean unreadable;
+
 	public static SpawnLockConfig load() {
-		try {
-			Path source = Files.exists(FILE) ? FILE : Files.exists(OLD_FILE) ? OLD_FILE : null;
-			if (source != null) {
-				SpawnLockConfig read = GSON.fromJson(Files.readString(source), SpawnLockConfig.class);
-				if (read != null) {
-					if (read.remembered == null) read.remembered = new HashMap<>();
-					if (read.passes == null) read.passes = new HashMap<>();
-					if (read.homes == null) read.homes = new HashMap<>();
-					if (read.jails == null) read.jails = new HashMap<>();
-					if (source == OLD_FILE) read.save();
-					return read;
-				}
-			}
-		} catch (IOException | RuntimeException e) {
-			Main.LOGGER.warn("Could not read {}: {}", FILE, e.getMessage());
+		// "Not known to be missing" rather than "known to be there": a file the server may not
+		// look at is a file that is there, and reading it is what finds out it cannot be read.
+		Path source = !Files.notExists(FILE) ? FILE : Files.exists(OLD_FILE) ? OLD_FILE : null;
+		if (source == null) {
+			SpawnLockConfig fresh = new SpawnLockConfig();
+			fresh.save();
+			return fresh;
 		}
-		SpawnLockConfig fresh = new SpawnLockConfig();
-		fresh.save();
-		return fresh;
+		try {
+			SpawnLockConfig read = GSON.fromJson(Files.readString(source), SpawnLockConfig.class);
+			// An empty file reads as null: a write cut short, or a file emptied by hand. Either
+			// way the password it held is not known, which is not the same as there being none.
+			if (read == null) throw new IOException("it is empty");
+			if (read.remembered == null) read.remembered = new HashMap<>();
+			if (read.passes == null) read.passes = new HashMap<>();
+			if (read.homes == null) read.homes = new HashMap<>();
+			if (read.jails == null) read.jails = new HashMap<>();
+			if (source == OLD_FILE) read.save();
+			return read;
+		} catch (IOException | RuntimeException e) {
+			return unreadable(source, e);
+		}
+	}
+
+	/**
+	 * A file that will not read. It used to be followed by a fresh config saved over it, which has
+	 * no password, so a typo in the file opened the door to everyone and forgot who had been let
+	 * in. Now it is copied aside to {@code .bad}, left where it is, and the door shuts.
+	 */
+	private static SpawnLockConfig unreadable(Path source, Exception why) {
+		Path aside = source.resolveSibling(source.getFileName() + ".bad");
+		try {
+			Files.copy(source, aside, StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException | RuntimeException e) {
+			Main.LOGGER.error("[spawn-lock] Could not copy {} aside to {}: {}", source, aside, e.toString());
+		}
+		Main.LOGGER.error("[spawn-lock] {} could not be read ({}). The door is SHUT and no password opens it: everyone is held"
+			+ " at the spawn until the file is fixed and /spawnlock reload is run from the console, or a new password is set"
+			+ " with /spawnlock set. Nothing will be written over the file until then; a copy is at {}", source, why.toString(), aside);
+		SpawnLockConfig shut = new SpawnLockConfig();
+		shut.unreadable = true;
+		return shut;
+	}
+
+	/** Whether the file could not be read, and the door is shut until it is put right. */
+	public boolean unreadable() {
+		return unreadable;
+	}
+
+	/**
+	 * An operator has chosen what the door is now, by setting a password or turning it off: the
+	 * unreadable file may be written over, its copy aside kept.
+	 */
+	public void replaceUnreadable() {
+		if (!unreadable) return;
+		unreadable = false;
+		Main.LOGGER.warn("[spawn-lock] {} is being written over by an operator's choice; what it held is in {}.bad", FILE, FILE.getFileName());
 	}
 
 	public void save() {
+		if (unreadable) {
+			Main.LOGGER.error("[spawn-lock] Not saving: {} could not be read, and saving would write over it. Fix it and /spawnlock reload", FILE);
+			return;
+		}
 		try {
 			Files.createDirectories(FILE.getParent());
 			// Written beside it and moved over it whole: a write cut short in place leaves an empty
@@ -89,8 +138,14 @@ public final class SpawnLockConfig {
 		}
 	}
 
+	/** Whether the door is shut: a password is set, or the file could not be read. */
 	public boolean enabled() {
-		return password != null && !password.isEmpty();
+		return unreadable || password != null && !password.isEmpty();
+	}
+
+	/** Whether this is the password. Never, while the file cannot be read: nobody knows the word. */
+	public boolean accepts(String said) {
+		return !unreadable && password != null && !password.isEmpty() && said.trim().equals(password);
 	}
 
 	/** Whether this name is jailed right now; a served sentence is forgotten on the way. */

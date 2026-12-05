@@ -48,7 +48,10 @@ public class Main implements ModInitializer {
 		PandoricalApi.heldWhile(Gate::isWaiting);
 
 		config = SpawnLockConfig.load();
-		if (!config.enabled()) {
+		if (config.unreadable()) {
+			// Said already, at length, by load; once more where the startup summary is read.
+			LOGGER.error("[spawn-lock] config/spawn-lock.json could not be read: the door is shut to everyone until it is fixed");
+		} else if (!config.enabled()) {
 			LOGGER.warn("No password set: the door is open. Set one in config/spawn-lock.json or with /spawnlock set");
 		}
 
@@ -129,6 +132,7 @@ public class Main implements ModInitializer {
 				.then(Commands.literal("set")
 					.then(Commands.argument("password", StringArgumentType.greedyString())
 						.executes(context -> {
+							config.replaceUnreadable();
 							config.password = StringArgumentType.getString(context, "password").trim();
 							config.forgetEveryone();
 							context.getSource().sendSuccess(() -> Component.literal("Password set; everyone will be asked again.")
@@ -146,6 +150,11 @@ public class Main implements ModInitializer {
 				.then(Commands.literal("reload")
 					.executes(context -> {
 						config = SpawnLockConfig.load();
+						if (config.unreadable()) {
+							context.getSource().sendFailure(Component.literal("config/spawn-lock.json still cannot be read; the door stays"
+								+ " shut to everyone. The server log says why."));
+							return 0;
+						}
 						int known = config.remembered.size();
 						context.getSource().sendSuccess(() -> Component.literal("Reloaded: " + known + " remembered, "
 							+ config.jails.size() + " jailed, door " + (config.enabled() ? "closed" : "open")), true);
@@ -177,6 +186,7 @@ public class Main implements ModInitializer {
 						})))
 				.then(Commands.literal("off")
 					.executes(context -> {
+						config.replaceUnreadable();
 						config.password = "";
 						config.save();
 						context.getSource().sendSuccess(() -> Component.literal("Password removed: the door is open.")
@@ -187,7 +197,8 @@ public class Main implements ModInitializer {
 
 		if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("pandorical")) MenuPage.register();
 
-		LOGGER.info("[spawn-lock] Loaded ({})", config.enabled() ? "door closed" : "no password set");
+		LOGGER.info("[spawn-lock] Loaded ({})", config.unreadable() ? "config unreadable, door shut to everyone"
+			: config.enabled() ? "door closed" : "no password set");
 	}
 
 	private static int jail(net.minecraft.commands.CommandSourceStack source, ServerPlayer player, long until) {
@@ -225,6 +236,10 @@ public class Main implements ModInitializer {
 
 	/** What the door makes of somebody who has just come in. */
 	private static void greet(ServerPlayer player) {
+		if (config.unreadable()) {
+			LOGGER.error("[spawn-lock] {} is held at the door with no way in: config/spawn-lock.json could not be read",
+				player.getName().getString());
+		}
 		if (!config.enabled()) {
 			if (config.isJailed(player.getName().getString(), System.currentTimeMillis())) {
 				Gate.jail(player, config, config.jails.get(player.getName().getString()));
