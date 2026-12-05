@@ -3,6 +3,10 @@
 		"A pen at the spawn, for two kinds of people: the ones who have not said the password yet, and the ones an operator has put there."
 	],
 	"versions": {
+		"1.0.11": [
+			"The password and the remembered list are saved whole or not at all, so a crash mid-save can no longer leave the door open with everyone forgotten.",
+			"A mod menu icon: steve shut in a box of world-border wall on a slab of grass at night, a shut padlock on its corner."
+		],
 		"1.0.10": [
 			"Describes itself in one short line of what it adds."
 		],
