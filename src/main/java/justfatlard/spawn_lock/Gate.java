@@ -141,7 +141,7 @@ public final class Gate {
 	public static boolean answer(ServerPlayer player, String said, SpawnLockConfig config) {
 		Waiting at = waiting.get(player.getUUID());
 		if (at == null || at.reason() != Reason.DOOR) return true;
-		if (said.trim().equals(config.password)) {
+		if (config.accepts(said)) {
 			admit(player, config);
 			return true;
 		}

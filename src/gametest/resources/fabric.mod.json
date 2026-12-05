@@ -3,12 +3,13 @@
 	"id": "spawn-lock-gametest",
 	"version": "1.0.0",
 	"name": "Spawn Lock game tests",
-	"description": "Loads the mod on a headless server and finds its commands.",
+	"description": "Loads the mod on a headless server and finds its commands, and an unreadable config shuts the door.",
 	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
-			"justfatlard.spawn_lock.gametest.SmokeTest"
+			"justfatlard.spawn_lock.gametest.SmokeTest",
+			"justfatlard.spawn_lock.gametest.UnreadableConfigShuts"
 		]
 	},
 	"depends": {
