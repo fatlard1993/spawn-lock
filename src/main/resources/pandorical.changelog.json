@@ -3,6 +3,11 @@
 		"A pen at the spawn, for two kinds of people: the ones who have not said the password yet, and the ones an operator has put there."
 	],
 	"versions": {
+		"1.0.13": [
+			"Its tests run on a headless server, where the mod actually loads, instead of in a client that never loaded it, and the picture of the door is no longer taken.",
+			"A config file that can't be read shuts the door to everyone and is kept, instead of being replaced by one with no password that let anyone in.",
+			"A command typed at the door is turned away on the server thread, not the network one, so it no longer reads who is held while the server is changing it."
+		],
 		"1.0.12": [
 			"Builds against Fabric API 0.168.0 and Loader 0.20.1, the suite's pin."
 		],
