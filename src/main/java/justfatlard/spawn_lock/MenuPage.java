@@ -6,6 +6,7 @@ import justfatlard.pandorical.api.PandoricalApi;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
 
+import net.minecraft.commands.CommandPermissionLevels;
 /**
  * The door's memory on the mod's page of the Pandorical menu, for operators.
  *
@@ -39,6 +40,6 @@ final class MenuPage {
 	}
 
 	private static boolean isOperator(ServerPlayer player) {
-		return Commands.LEVEL_GAMEMASTERS.check(player.createCommandSourceStack().permissions());
+		return CommandPermissionLevels.LEVEL_GAMEMASTERS.check(player.createCommandSourceStack().permissions());
 	}
 }

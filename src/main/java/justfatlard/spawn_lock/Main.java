@@ -1,6 +1,6 @@
 package justfatlard.spawn_lock;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import justfatlard.pandorical.api.PandoricalApi;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -22,6 +22,9 @@ import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.minecraft.commands.CommandPermissionLevels;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.commands.suggestions.SuggestionContext;
 /**
  * A lock on the spawn.
  *
@@ -96,44 +99,44 @@ public class Main implements ModInitializer {
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> {
 			dispatcher.register(Commands.literal("jail")
-				.requires(source -> Commands.LEVEL_GAMEMASTERS.check(source.permissions()))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
 					.executes(context -> jail(context.getSource(),
 						net.minecraft.commands.arguments.EntityArgument.getPlayer(context, "player"), -1))
-					.then(Commands.argument("minutes", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+					.then(Commands.argument("minutes", net.minecraft.commands.arguments.IntegerArgument.integer(1))
 						.executes(context -> jail(context.getSource(),
 							net.minecraft.commands.arguments.EntityArgument.getPlayer(context, "player"),
-							System.currentTimeMillis() + 60_000L * com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "minutes"))))));
+							System.currentTimeMillis() + 60_000L * net.minecraft.commands.arguments.IntegerArgument.getInteger(context, "minutes"))))));
 			dispatcher.register(Commands.literal("unjail")
-				.requires(source -> Commands.LEVEL_GAMEMASTERS.check(source.permissions()))
-				.then(Commands.argument("player", StringArgumentType.word())
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+				.then(Commands.argument("player", StringArgument.word())
 					// A word and not a player, because the jailed are mostly not online to be one;
 					// the suggestions are the jail roll, and whoever is standing in it right now.
-					.suggests((context, builder) -> {
+					.suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
 						java.util.Set<String> names = new java.util.TreeSet<>(config.jails.keySet());
-						for (ServerPlayer online : context.getSource().getServer().getPlayerList().getPlayers()) {
+						for (ServerPlayer online : server.getPlayerList().getPlayers()) {
 							if (Gate.isWaiting(online) && !Gate.isAtDoor(online)) names.add(online.getGameProfile().name());
 						}
-						return net.minecraft.commands.SharedSuggestionProvider.suggest(names, builder);
-					})
-					.executes(context -> unjail(context.getSource(), StringArgumentType.getString(context, "player")))));
+						return SuggestionContext.suggest(names, builder);
+					}))
+					.executes(context -> unjail(context.getSource(), StringArgument.getString(context, "player")))));
 			dispatcher.register(Commands.literal("login")
-				.then(Commands.argument("password", StringArgumentType.greedyString())
+				.then(Commands.argument("password", StringArgument.greedyString())
 					.executes(context -> {
 						ServerPlayer player = context.getSource().getPlayerOrException();
 						if (!Gate.isWaiting(player)) {
 							context.getSource().sendSuccess(() -> Component.literal("You are already in."), false);
 							return 1;
 						}
-						return Gate.answer(player, StringArgumentType.getString(context, "password"), config) ? 1 : 0;
+						return Gate.answer(player, StringArgument.getString(context, "password"), config) ? 1 : 0;
 					})));
 			dispatcher.register(Commands.literal("spawnlock")
-				.requires(source -> Commands.LEVEL_GAMEMASTERS.check(source.permissions()))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("set")
-					.then(Commands.argument("password", StringArgumentType.greedyString())
+					.then(Commands.argument("password", StringArgument.greedyString())
 						.executes(context -> {
 							config.replaceUnreadable();
-							config.password = StringArgumentType.getString(context, "password").trim();
+							config.password = StringArgument.getString(context, "password").trim();
 							config.forgetEveryone();
 							context.getSource().sendSuccess(() -> Component.literal("Password set; everyone will be asked again.")
 								.withStyle(ChatFormatting.GREEN), true);
@@ -163,9 +166,9 @@ public class Main implements ModInitializer {
 				// Let a name in from anywhere, no password: for the household and the friends
 				// you would have told the word to anyway.
 				.then(Commands.literal("allow")
-					.then(Commands.argument("player", StringArgumentType.word())
+					.then(Commands.argument("player", StringArgument.word())
 						.executes(context -> {
-							String name = StringArgumentType.getString(context, "player");
+							String name = StringArgument.getString(context, "player");
 							config.allow(name, System.currentTimeMillis());
 							ServerPlayer waiting = context.getSource().getServer().getPlayerList().getPlayerByName(name);
 							if (waiting != null && Gate.isAtDoor(waiting)) {
@@ -176,9 +179,9 @@ public class Main implements ModInitializer {
 							return 1;
 						})))
 				.then(Commands.literal("disallow")
-					.then(Commands.argument("player", StringArgumentType.word())
+					.then(Commands.argument("player", StringArgument.word())
 						.executes(context -> {
-							String name = StringArgumentType.getString(context, "player");
+							String name = StringArgument.getString(context, "player");
 							boolean known = config.forget(name);
 							context.getSource().sendSuccess(() -> Component.literal(known
 								? name + " will be asked for the password again." : name + " was not on the list."), true);
