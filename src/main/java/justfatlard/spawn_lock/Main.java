@@ -49,6 +49,8 @@ public class Main implements ModInitializer {
 		// somebody on the way in. A penned player is being asked for a password; the list of every
 		// mod on the server is neither useful to them yet nor ours to hand out before they answer.
 		PandoricalApi.heldWhile(Gate::isWaiting);
+		// The lobby, as a realm only its own door crosses, and the pen as the keeper of whoever it holds.
+		Lobby.register();
 
 		config = SpawnLockConfig.load();
 		if (config.unreadable()) {
@@ -87,13 +89,14 @@ public class Main implements ModInitializer {
 			return false;
 		});
 
-		// Nothing done at the door counts.
-		UseBlockCallback.EVENT.register((player, level, hand, hit) -> held(player) ? InteractionResult.FAIL : InteractionResult.PASS);
-		UseItemCallback.EVENT.register((player, level, hand) -> held(player) ? InteractionResult.FAIL : InteractionResult.PASS);
+		// Nothing done at the door counts. And the lobby is operators' ground, like vanilla's spawn
+		// protection: only they change a block of it.
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> held(player) || Lobby.guarded(player, level) ? InteractionResult.FAIL : InteractionResult.PASS);
+		UseItemCallback.EVENT.register((player, level, hand) -> held(player) || Lobby.guarded(player, level) ? InteractionResult.FAIL : InteractionResult.PASS);
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> held(player) ? InteractionResult.FAIL : InteractionResult.PASS);
-		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> held(player) ? InteractionResult.FAIL : InteractionResult.PASS);
+		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> held(player) || Lobby.guarded(player, level) ? InteractionResult.FAIL : InteractionResult.PASS);
 		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> held(player) ? InteractionResult.FAIL : InteractionResult.PASS);
-		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !held(player));
+		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !held(player) && !Lobby.guarded(player, level));
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
 			!(entity instanceof ServerPlayer player && Gate.isWaiting(player)));
 
@@ -153,6 +156,7 @@ public class Main implements ModInitializer {
 				.then(Commands.literal("reload")
 					.executes(context -> {
 						config = SpawnLockConfig.load();
+						Gate.repen(context.getSource().getServer(), config);
 						if (config.unreadable()) {
 							context.getSource().sendFailure(Component.literal("config/spawn-lock.json still cannot be read; the door stays"
 								+ " shut to everyone. The server log says why."));
@@ -246,6 +250,9 @@ public class Main implements ModInitializer {
 		if (!config.enabled()) {
 			if (config.isJailed(player.getName().getString(), System.currentTimeMillis())) {
 				Gate.jail(player, config, config.jails.get(player.getName().getString()));
+			} else if (Lobby.is(player.level())) {
+				// Shown out of the lobby pen mid-wait, and the door has been opened since.
+				Gate.sendHome(player, config);
 			}
 			return;
 		}

@@ -12,7 +12,8 @@ import net.minecraft.commands.CommandPermissionLevels;
  *
  * <p>Everyone who may walk in without the password, one line each, with the address they are
  * known from or "anywhere" for a name an operator let in outright, and a button to forget
- * them. Adding stays with the commands, which know how to spell a name.
+ * them. Adding stays with the commands, which know how to spell a name. And, for operators, where
+ * the pen is.
  */
 final class MenuPage {
 	private MenuPage() {}
@@ -26,6 +27,18 @@ final class MenuPage {
 				})
 			.describe("Come in without the password: the household, and anyone an operator let in with /spawnlock allow")
 			.shownWhen(MenuPage::isOperator);
+		Map<String, String> pens = new LinkedHashMap<>();
+		pens.put(SpawnLockConfig.PEN_SPAWN, "At the world spawn");
+		pens.put(SpawnLockConfig.PEN_LOBBY, "In the lobby");
+		PandoricalApi.settings().serverGroup(Main.MOD_ID, "Spawn Lock")
+			.choice("pen", "Where the pen is", pens, SpawnLockConfig.PEN_SPAWN)
+			.describe("Where newcomers wait for the password and the jailed serve their time: the world spawn, or a platform in a void lobby dimension")
+			.backedBy(player -> Lobby.chosen(Main.config) ? SpawnLockConfig.PEN_LOBBY : SpawnLockConfig.PEN_SPAWN,
+				(player, value) -> {
+					Main.config.pen = value;
+					Main.config.save();
+					Gate.repen(player.level().getServer(), Main.config);
+				});
 	}
 
 	private static Map<String, String> entries(ServerPlayer player) {
