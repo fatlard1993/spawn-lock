@@ -1,0 +1,17 @@
+{
+  "family": "spawn",
+  "kind": "call",
+  "sound": "minecraft:block.note_block.chime",
+  "volume": 0.04,
+  "pitch": [0.9, 1.1],
+  "release": 0.8,
+  "treble": 0.45,
+  "pattern": [
+    { "delay": 0 },
+    { "delay": 14, "pitch": 0.749, "volume": 0.8 },
+    { "delay": 30, "pitch": 0.841, "volume": 0.6 }
+  ],
+  "amount": "value(\"spawn-lock-justfatlard:at_spawn\") * (night + dusk * 0.5) * (1 - thunder) * (1 - submerged) * 0.5",
+  "muffled": true,
+  "subtitle": "A soft chime, far off"
+}

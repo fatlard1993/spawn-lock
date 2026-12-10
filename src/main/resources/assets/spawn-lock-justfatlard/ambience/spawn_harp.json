@@ -1,0 +1,20 @@
+{
+  "family": "spawn",
+  "kind": "call",
+  "sound": "minecraft:block.note_block.harp",
+  "volume": 0.07,
+  "pitch": [0.6, 0.8],
+  "attack": 0.02,
+  "release": 0.6,
+  "treble": 0.55,
+  "pattern": [
+    { "delay": 0 },
+    { "delay": 6, "pitch": 1.26 },
+    { "delay": 12, "pitch": 1.498, "volume": 1.1 },
+    { "delay": 22, "pitch": 1.26, "volume": 0.85 },
+    { "delay": 34, "pitch": 1.0, "volume": 0.7 }
+  ],
+  "amount": "value(\"spawn-lock-justfatlard:at_spawn\") * (1 - night * 0.6) * (1 - thunder) * (1 - submerged) * 0.8",
+  "muffled": true,
+  "subtitle": "Quiet notes drift by"
+}

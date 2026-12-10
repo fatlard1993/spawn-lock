@@ -40,6 +40,12 @@ public final class SpawnLockConfig {
 	public String pen = PEN_SPAWN;
 	/** How far, in blocks, a newcomer may wander from where they arrived while at the door, in the spawn pen. */
 	public int penRadius = 16;
+	/**
+	 * Whether players with Pandorical's richer ambience hear the spawn as a calm place while they
+	 * stand in it, the pen's ground at the spawn or anywhere in the lobby: a low, soft air, and now
+	 * and then a few quiet notes. See {@link SpawnAmbience}.
+	 */
+	public boolean spawnAmbience = true;
 	/** Days between wipes of the memory, so everyone is asked again; 0 never wipes it. */
 	public int clearEveryDays = 0;
 	/** When the memory was last wiped, epoch milliseconds. */
