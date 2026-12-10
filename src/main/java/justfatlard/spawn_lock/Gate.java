@@ -90,14 +90,17 @@ public final class Gate {
 
 	private static void hold(ServerPlayer player, SpawnLockConfig config, Reason reason, long until) {
 		// Whatever visit another mod has them on ends first, its own way, so its things are handed
-		// back before the pen: in the lobby they would otherwise be carried out of it by our door.
-		if (Lobby.chosen(config) && PandoricalApi.visits().heldBy(player) != null) {
+		// back before the pen, wherever the pen is: our move would otherwise carry them out of it
+		// without them, or be refused at a doors-only realm's edge.
+		boolean stuck = false;
+		if (PandoricalApi.visits().heldBy(player) != null) {
 			VisitApi.Result out = PandoricalApi.visits().leave(player, reason == Reason.JAIL ? VisitApi.Reason.OPERATOR : VisitApi.Reason.OUTRANKED);
 			if (out != VisitApi.Result.LEFT && out != VisitApi.Result.NOT_HELD) {
+				stuck = true;
 				Main.LOGGER.warn("[spawn-lock] {} could not be taken out of their visit ({}); held where they stand", player.getName().getString(), out);
 			}
 		}
-		Pen pen = place(player, config);
+		Pen pen = place(player, config, stuck);
 		waiting.put(player.getUUID(), new Waiting(reason, pen.level().dimension(), pen.middle(), System.currentTimeMillis(), until, 0));
 		// Unseen at the door, so a stranger learns nothing about who is about; a jailed player
 		// is somebody everyone knows, and is left visible to be laughed at.
@@ -105,8 +108,12 @@ public final class Gate {
 		showPen(player, pen.middle(), pen.reach());
 	}
 
-	/** Into the pen, their spot written down first if they are coming from anywhere else. */
-	private static Pen place(ServerPlayer player, SpawnLockConfig config) {
+	/**
+	 * Into the pen, their spot written down first if they are coming from anywhere else.
+	 *
+	 * @param stuck a visit that would not end holds them: they stay where they stand
+	 */
+	private static Pen place(ServerPlayer player, SpawnLockConfig config, boolean stuck) {
 		Pen pen = penFor(player.level().getServer(), config);
 		// Only somebody who is not already in the pen has anywhere to go back to.
 		boolean lobby = Lobby.is(pen.level());
@@ -115,8 +122,9 @@ public final class Gate {
 			: player.position().distanceToSqr(pen.middle()) > (double) config.penRadius * config.penRadius);
 		if (away) {
 			if (!hasHome(player, config)) player.setAttached(Lobby.HOME, Home.of(player));
-			// A visit we could not end leaves them in a world only its own door leaves; stay put.
-			boolean stuck = lobby && !Lobby.is(player.level()) && PandoricalApi.realms().has(player.level(), justfatlard.pandorical.api.RealmApi.Trait.DOORS_ONLY);
+			// A visit we could not end, or a world only its own door leaves, wherever the pen is: stay put.
+			stuck |= !Lobby.is(player.level()) && player.level() != pen.level()
+				&& PandoricalApi.realms().has(player.level(), justfatlard.pandorical.api.RealmApi.Trait.DOORS_ONLY);
 			if (!stuck) {
 				if (lobby) Lobby.ensurePlatform(pen.level());
 				move(player, pen.level(), pen.middle().x, pen.middle().y, pen.middle().z, player.getYRot(), player.getXRot());
@@ -140,7 +148,7 @@ public final class Gate {
 		for (ServerPlayer player : java.util.List.copyOf(server.getPlayerList().getPlayers())) {
 			Waiting at = waiting.get(player.getUUID());
 			if (at == null) continue;
-			Pen pen = place(player, config);
+			Pen pen = place(player, config, false);
 			waiting.put(player.getUUID(), new Waiting(at.reason(), pen.level().dimension(), pen.middle(), at.since(), at.until(), at.wrong()));
 			showPen(player, pen.middle(), pen.reach());
 		}
@@ -310,6 +318,10 @@ public final class Gate {
 					Lobby.ensurePlatform((ServerLevel) player.level());
 					player.teleportTo(at.pen().x, at.pen().y, at.pen().z);
 				}
+			} else if (!player.level().dimension().equals(at.level()) && PandoricalApi.realms().of(player.level().dimension()) != null) {
+				// Held where they stand in another mod's world, whose visit would not end: not walled
+				// in, or dragged across it, at the spawn's spot in a world that is not the spawn's.
+				continue;
 			}
 			// The wall, again, once a second: the join sequence and a content sync both hand the
 			// client a border of their own after ours, and the last one sent is the one drawn.
