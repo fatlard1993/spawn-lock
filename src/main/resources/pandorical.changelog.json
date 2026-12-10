@@ -3,6 +3,11 @@
 		"A pen at the spawn, for two kinds of people: the ones who have not said the password yet, and the ones an operator has put there."
 	],
 	"versions": {
+		"1.0.15": [
+			"The pen can be a platform in a void lobby dimension of its own instead of the world spawn (pen: lobby in the config, or on the mod's page for operators), and nothing but an operator takes a held or jailed player out of the pen, not a teleport and not another mod's lessons.",
+			"Somebody jailed or held at the door while in a pvp arena or another mod's world is taken out of it that mod's own way, their things handed back, before the pen at the spawn too, not only in the lobby; where that mod won't let them go they are held where they stand.",
+			"The spawn has a calm sound of its own in a game with pandorical's richer ambience: a low, soft air, and now and then a few quiet notes, a harp by day and a far-off chime at night (spawnAmbience in the config turns it off)."
+		],
 		"1.0.14": [
 			"Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
 		],
