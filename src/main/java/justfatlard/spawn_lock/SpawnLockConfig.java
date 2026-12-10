@@ -46,6 +46,11 @@ public final class SpawnLockConfig {
 	 * and then a few quiet notes. See {@link SpawnAmbience}.
 	 */
 	public boolean spawnAmbience = true;
+	/**
+	 * How hushed nature is at the spawn while the ambience is on, from 0 (birds and insects as
+	 * anywhere) to 1 (still). Values outside are held to that range.
+	 */
+	public float spawnHush = 0.6F;
 	/** Days between wipes of the memory, so everyone is asked again; 0 never wipes it. */
 	public int clearEveryDays = 0;
 	/** When the memory was last wiped, epoch milliseconds. */
