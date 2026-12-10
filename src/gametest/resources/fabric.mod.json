@@ -3,7 +3,7 @@
 	"id": "spawn-lock-gametest",
 	"version": "1.0.0",
 	"name": "Spawn Lock game tests",
-	"description": "Loads the mod on a headless server and finds its commands, an unreadable config shuts the door, a command typed at the door waits, the pen in the lobby holds, and a player held in another mod's world is taken out of it that mod's way first.",
+	"description": "Loads the mod on a headless server and finds its commands, an unreadable config shuts the door, a command typed at the door waits, the pen in the lobby holds, a player held in another mod's world is taken out of it that mod's way first, and the spawn and the lobby are heard as the spawn.",
 	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
@@ -12,7 +12,8 @@
 			"justfatlard.spawn_lock.gametest.UnreadableConfigShuts",
 			"justfatlard.spawn_lock.gametest.HeldCommandsWait",
 			"justfatlard.spawn_lock.gametest.LobbyPen",
-			"justfatlard.spawn_lock.gametest.HeldVisitEnds"
+			"justfatlard.spawn_lock.gametest.HeldVisitEnds",
+			"justfatlard.spawn_lock.gametest.SpawnAmbienceHeard"
 		],
 		"main": ["justfatlard.spawn_lock.gametest.HeldArena"]
 	},

@@ -51,6 +51,10 @@ public class Main implements ModInitializer {
 		PandoricalApi.heldWhile(Gate::isWaiting);
 		// The lobby, as a realm only its own door crosses, and the pen as the keeper of whoever it holds.
 		Lobby.register();
+		// The spawn's own ambience: the strands in assets/ go out to Pandorical clients, and the
+		// value they listen for is told to whoever stands there.
+		PandoricalApi.content().registerModAssets(MOD_ID);
+		SpawnAmbience.register();
 
 		config = SpawnLockConfig.load();
 		if (config.unreadable()) {

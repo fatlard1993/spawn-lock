@@ -1,0 +1,10 @@
+{
+  "family": "wind",
+  "kind": "bed",
+  "sound": "minecraft:item.elytra.flying",
+  "volume": 0.14,
+  "pitch": 0.42,
+  "treble": 0.2,
+  "amount": "value(\"spawn-lock-justfatlard:at_spawn\") * (1 - submerged) * (1 - indoors * 0.6) * (1 - thunder * 0.5)",
+  "subtitle": "Soft air at the spawn"
+}
