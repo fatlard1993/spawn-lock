@@ -31,7 +31,14 @@ public final class SpawnLockConfig {
 	public int timeoutSeconds = 90;
 	/** Wrong answers before being shown out. */
 	public int attempts = 3;
-	/** How far, in blocks, a newcomer may wander from where they arrived while at the door. */
+	public static final String PEN_SPAWN = "spawn";
+	public static final String PEN_LOBBY = "lobby";
+	/**
+	 * Where the pen is: {@code "spawn"}, the world spawn, or {@code "lobby"}, the platform in the
+	 * lobby dimension. Anything else is the spawn.
+	 */
+	public String pen = PEN_SPAWN;
+	/** How far, in blocks, a newcomer may wander from where they arrived while at the door, in the spawn pen. */
 	public int penRadius = 16;
 	/** Days between wipes of the memory, so everyone is asked again; 0 never wipes it. */
 	public int clearEveryDays = 0;
@@ -46,9 +53,10 @@ public final class SpawnLockConfig {
 	 */
 	public Map<String, String> passes = new HashMap<>();
 	/**
-	 * Where each player standing at the door came from: dimension, x, y, z, yaw, pitch. Kept in
-	 * the file rather than in memory because a player shown out mid-wait is saved wherever the
-	 * door was, and this is what puts them back on their next visit.
+	 * Where each player standing at the door came from: dimension, x, y, z, yaw, pitch. The way
+	 * back is kept on the player now ({@link Lobby#HOME}); this is only read, and emptied, for
+	 * players who were held when the server last ran an older spawn-lock, so they still go back
+	 * where they came from.
 	 */
 	public Map<String, String> homes = new HashMap<>();
 	/** Jailed players by name: the epoch millisecond they are freed, or -1 for until an operator says so. */
@@ -79,6 +87,7 @@ public final class SpawnLockConfig {
 			if (read.passes == null) read.passes = new HashMap<>();
 			if (read.homes == null) read.homes = new HashMap<>();
 			if (read.jails == null) read.jails = new HashMap<>();
+			if (read.pen == null) read.pen = PEN_SPAWN;
 			if (source == OLD_FILE) read.save();
 			return read;
 		} catch (IOException | RuntimeException e) {
