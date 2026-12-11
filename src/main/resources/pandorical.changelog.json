@@ -3,6 +3,9 @@
 		"A pen at the spawn, for two kinds of people: the ones who have not said the password yet, and the ones an operator has put there."
 	],
 	"versions": {
+		"1.0.16": [
+			"Birds and insects go quieter at the spawn in a game with pandorical's richer ambience, alongside whatever else hushes them (spawnHush in the config, 0.6 by default)."
+		],
 		"1.0.15": [
 			"The pen can be a platform in a void lobby dimension of its own instead of the world spawn (pen: lobby in the config, or on the mod's page for operators), and nothing but an operator takes a held or jailed player out of the pen, not a teleport and not another mod's lessons.",
 			"Somebody jailed or held at the door while in a pvp arena or another mod's world is taken out of it that mod's own way, their things handed back, before the pen at the spawn too, not only in the lobby; where that mod won't let them go they are held where they stand.",
