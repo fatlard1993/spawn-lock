@@ -25,6 +25,7 @@
 		"pandorical": ">=15.46.0"
 	},
 	"custom": {
+		"suite": { "packs": ["server"] },
 		"modmenu": {
 			"links": {
 				"modmenu.donate": "https://github.com/sponsors/fatlard1993"
