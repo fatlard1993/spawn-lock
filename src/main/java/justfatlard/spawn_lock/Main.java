@@ -45,6 +45,10 @@ public class Main implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/login", "Say the server's password to be let in; saying it in chat works too");
+		justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/jail", "For operators: hold a player in the pen, for some minutes or until /unjail");
+		justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/unjail", "For operators: let a jailed player out");
+		justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/spawnlock", "For operators: set or remove the server's password, and let players in by name");
 		// Held here means held from everything, including whatever Pandorical would say to
 		// somebody on the way in. A penned player is being asked for a password; the list of every
 		// mod on the server is neither useful to them yet nor ours to hand out before they answer.
