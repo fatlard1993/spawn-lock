@@ -47,7 +47,7 @@ final class MenuPage {
 			int at = key.lastIndexOf('@');
 			String name = at > 0 ? key.substring(0, at) : key;
 			String from = at > 0 ? key.substring(at + 1) : "?";
-			named.put(key, name + (SpawnLockConfig.ANYWHERE.equals(from) ? "  -  anywhere" : "  -  from " + from));
+			named.put(key, name + (SpawnLockConfig.ANYWHERE.equals(from) ? ", from anywhere" : ", from " + from));
 		}
 		return named;
 	}

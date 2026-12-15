@@ -282,7 +282,7 @@ public final class Gate {
 				}
 				if (server.getTickCount() % 20 == 0) {
 					long left = config.timeoutSeconds - (now - at.since()) / 1000L;
-					player.sendOverlayMessage(Component.literal("Press T and type the password  -  " + left + "s")
+					player.sendOverlayMessage(Component.literal("Press T and type the password: " + left + "s left")
 						.withStyle(ChatFormatting.YELLOW));
 				}
 			} else {
@@ -296,7 +296,7 @@ public final class Gate {
 				if (server.getTickCount() % 20 == 0) {
 					player.sendOverlayMessage(Component.literal(at.until() < 0
 						? "Jailed until an operator lets you out"
-						: "Jailed  -  " + minutesLeft(at.until()) + " min left").withStyle(ChatFormatting.RED));
+						: "Jailed: " + minutesLeft(at.until()) + " min left").withStyle(ChatFormatting.RED));
 				}
 			}
 			double reach = Lobby.is(at.level()) ? Lobby.PLATFORM_RADIUS + 0.5 : Math.max(2, config.penRadius);
