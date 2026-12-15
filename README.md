@@ -28,6 +28,10 @@ The same file holds where the pen is (`pen`: `spawn`, the default, or `lobby`; a
 
 Required on the server. Not needed on the client: the door and the jail are chat, a border packet and a teleport, and a stock client sees all of it. A client with Pandorical carries the pass described above; without it the address rule stands. Operators get the allowed list on the mod's page of the mods menu, with a button to forget each name, and the choice of where the pen is. A client with Pandorical and its richer ambience on hears the calm spawn described above.
 
+### Mods that do the same job
+
+EasyAuth asks for a password at the door too, with its own `/login`. Each is listed as a conflict in this mod's manifest, so the loader says so at startup.
+
 ### Development
 
 Installing and the map of the source are in [DEVELOPMENT.md](DEVELOPMENT.md).

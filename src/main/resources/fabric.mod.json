@@ -17,6 +17,7 @@
 		"main": ["justfatlard.spawn_lock.Main"]
 	},
 	"mixins": ["spawn-lock.mixins.json"],
+	"conflicts": {"easyauth": "*"},
 	"depends": {
 		"fabricloader": ">=${loaderVersion}",
 		"minecraft": "${minecraftDependency}",
