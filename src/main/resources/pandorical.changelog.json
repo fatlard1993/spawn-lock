@@ -16,9 +16,6 @@
 			"Somebody jailed or held at the door while in a pvp arena or another mod's world is taken out of it that mod's own way, their things handed back, before the pen at the spawn too, not only in the lobby; where that mod won't let them go they are held where they stand.",
 			"The spawn has a calm sound of its own in a game with pandorical's richer ambience: a low, soft air, and now and then a few quiet notes, a harp by day and a far-off chime at night (spawnAmbience in the config turns it off)."
 		],
-		"1.0.14": [
-			"Runs on Minecraft 26.4."
-		],
 		"1.0.13": [
 			"A config file that can't be read shuts the door to everyone and is kept, instead of being replaced by one with no password that let anyone in."
 		],
