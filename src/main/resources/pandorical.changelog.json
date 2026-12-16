@@ -4,6 +4,10 @@
 	],
 	"group": "Under the hood",
 	"versions": {
+		"1.0.18": [
+			"Names the lobby, so another mod says the world you are in by name.",
+			"A game with pandorical is shown a box to type the password into, and the door's clock stands still while it is open, for up to five minutes in all (typingSeconds in the config)."
+		],
 		"1.0.17": [
 			"Names the mods that do the same job as conflicts, so the loader says so at startup, and the readme says why.",
 			"Its commands say what they are for, on its page in the mod menu."
