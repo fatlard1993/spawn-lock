@@ -87,7 +87,8 @@ public final class PasswordBox {
 			.bounds(PAD, PAD + 16, WIDTH - PAD * 2, 18)
 			.prop(ComponentType.PROP_MAX_LENGTH, "128")
 			.prop(ComponentType.PROP_PLACEHOLDER, "Type it here")
-			.prop(ComponentType.PROP_FOCUSED, "true"));
+			.prop(ComponentType.PROP_FOCUSED, "true")
+			.prop(ComponentType.PROP_SUBMITS, ENTER));
 		screen.component(new ComponentBuilder(ENTER, ComponentType.BUTTON)
 			.bounds(WIDTH - PAD - 60, PAD + 40, 60, 20)
 			.prop(ComponentType.PROP_LABEL, "Enter"));
