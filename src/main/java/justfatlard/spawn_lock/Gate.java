@@ -30,13 +30,42 @@ public final class Gate {
 
 	public enum Reason { DOOR, JAIL }
 
-	/** @param until epoch millisecond the hold ends on its own; 0 for the door's own clock, -1 for never */
-	private record Waiting(Reason reason, ResourceKey<Level> level, Vec3 pen, long since, long until, int wrong) {}
+	/**
+	 * @param until epoch millisecond the hold ends on its own; 0 for the door's own clock, -1 for never
+	 * @param stopped milliseconds the door's clock has stood still for so far, while the password box was open
+	 * @param stoppedSince when the clock last stopped, if it is stopped now; 0 while it runs
+	 */
+	private record Waiting(Reason reason, ResourceKey<Level> level, Vec3 pen, long since, long until, int wrong,
+			long stopped, long stoppedSince) {
+		Waiting(Reason reason, ResourceKey<Level> level, Vec3 pen, long since, long until, int wrong) {
+			this(reason, level, pen, since, until, wrong, 0, 0);
+		}
+
+		Waiting withWrong(int wrong) {
+			return new Waiting(reason, level, pen, since, until, wrong, stopped, stoppedSince);
+		}
+
+		Waiting at(ResourceKey<Level> level, Vec3 pen) {
+			return new Waiting(reason, level, pen, since, until, wrong, stopped, stoppedSince);
+		}
+
+		/** How long the clock has stood still, the stretch going on now included, at most {@code cap}. */
+		long stoppedFor(long now, long cap) {
+			return Math.min(cap, stopped + (stoppedSince > 0 ? now - stoppedSince : 0));
+		}
+	}
 
 	/** Where the pen is: the level, its middle, and how far from it a held player may go. */
 	private record Pen(ServerLevel level, Vec3 middle, double reach) {}
 
 	private static final Map<UUID, Waiting> waiting = new HashMap<>();
+
+	/**
+	 * The wall clock the door's time is kept by, epoch milliseconds. A test moves it on rather than
+	 * waiting: a game test server runs its ticks as fast as it can, so a second of ticks there is
+	 * not a second.
+	 */
+	public static java.util.function.LongSupplier clock = System::currentTimeMillis;
 
 	public static boolean isWaiting(ServerPlayer player) {
 		return waiting.containsKey(player.getUUID());
@@ -50,6 +79,9 @@ public final class Gate {
 	/** A newcomer arrives: their spot written down, taken to the pen, held there, told what to do. */
 	public static void arrive(ServerPlayer player, SpawnLockConfig config) {
 		hold(player, config, Reason.DOOR, 0);
+		// A game with Pandorical gets the box too, the clock standing still while it is open. One
+		// whose handshake has not landed yet gets it when it does (see Main).
+		PasswordBox.show(player);
 		player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(10, 100, 20));
 		player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(
 			Component.literal("Password required").withStyle(ChatFormatting.YELLOW)));
@@ -101,7 +133,7 @@ public final class Gate {
 			}
 		}
 		Pen pen = place(player, config, stuck);
-		waiting.put(player.getUUID(), new Waiting(reason, pen.level().dimension(), pen.middle(), System.currentTimeMillis(), until, 0));
+		waiting.put(player.getUUID(), new Waiting(reason, pen.level().dimension(), pen.middle(), clock.getAsLong(), until, 0));
 		// Unseen at the door, so a stranger learns nothing about who is about; a jailed player
 		// is somebody everyone knows, and is left visible to be laughed at.
 		player.setInvisible(reason == Reason.DOOR);
@@ -149,7 +181,7 @@ public final class Gate {
 			Waiting at = waiting.get(player.getUUID());
 			if (at == null) continue;
 			Pen pen = place(player, config, false);
-			waiting.put(player.getUUID(), new Waiting(at.reason(), pen.level().dimension(), pen.middle(), at.since(), at.until(), at.wrong()));
+			waiting.put(player.getUUID(), at.at(pen.level().dimension(), pen.middle()));
 			showPen(player, pen.middle(), pen.reach());
 		}
 	}
@@ -189,6 +221,7 @@ public final class Gate {
 	public static boolean release(ServerPlayer player, SpawnLockConfig config) {
 		Waiting at = waiting.remove(player.getUUID());
 		if (at == null) return false;
+		PasswordBox.forget(player);
 		player.setInvisible(false);
 		hidePen(player);
 		sendHome(player, config);
@@ -249,10 +282,31 @@ public final class Gate {
 			player.connection.disconnect(Component.literal("Wrong password."));
 			return false;
 		}
-		waiting.put(player.getUUID(), new Waiting(at.reason(), at.level(), at.pen(), at.since(), at.until(), wrong));
-		player.sendSystemMessage(Component.literal("Not it. " + (config.attempts - wrong) + " more try"
-			+ (config.attempts - wrong == 1 ? "" : "ies") + ".").withStyle(ChatFormatting.RED));
+		waiting.put(player.getUUID(), at.withWrong(wrong));
+		player.sendSystemMessage(Component.literal(triesLeftLine(player, config)).withStyle(ChatFormatting.RED));
 		return false;
+	}
+
+	/** "Not it. 2 more tries." for the tries this player has left. */
+	public static String triesLeftLine(ServerPlayer player, SpawnLockConfig config) {
+		Waiting at = waiting.get(player.getUUID());
+		int left = config.attempts - (at == null ? 0 : at.wrong());
+		return "Not it. " + left + " more " + (left == 1 ? "try" : "tries") + ".";
+	}
+
+	/**
+	 * Milliseconds this player has left at the door before they are shown out, the time the clock
+	 * stood still for the password box taken off; -1 for anyone not at the door.
+	 */
+	public static long timeLeft(ServerPlayer player, SpawnLockConfig config) {
+		Waiting at = waiting.get(player.getUUID());
+		if (at == null || at.reason() != Reason.DOOR) return -1;
+		long now = clock.getAsLong();
+		return config.timeoutSeconds * 1000L - (now - at.since() - at.stoppedFor(now, typingCap(config)));
+	}
+
+	private static long typingCap(SpawnLockConfig config) {
+		return Math.max(0, config.typingSeconds) * 1000L;
 	}
 
 	private static void admit(ServerPlayer player, SpawnLockConfig config) {
@@ -265,25 +319,44 @@ public final class Gate {
 
 	public static void leave(ServerPlayer player) {
 		waiting.remove(player.getUUID());
+		PasswordBox.drop(player);
 	}
 
 	/** Every tick: hold everyone at the door where they are, and show out anyone who has waited too long. */
 	public static void tick(net.minecraft.server.MinecraftServer server, SpawnLockConfig config) {
 		if (waiting.isEmpty()) return;
-		long now = System.currentTimeMillis();
+		long now = clock.getAsLong();
 		// Over a copy: a disconnect below removes the player from the live list mid-walk.
 		for (ServerPlayer player : java.util.List.copyOf(server.getPlayerList().getPlayers())) {
 			Waiting at = waiting.get(player.getUUID());
 			if (at == null) continue;
 			if (at.reason() == Reason.DOOR) {
-				if (now - at.since() > config.timeoutSeconds * 1000L) {
+				// The clock stands still while the password box is open, so a slow hand on an
+				// on-screen keyboard is not shown out mid-word. Only so long in all, though: past the
+				// cap it runs with the box open, so a box left open is not a way to wait forever.
+				long cap = typingCap(config);
+				boolean typing = PasswordBox.isOpen(player) && at.stoppedFor(now, cap) < cap;
+				if (typing != (at.stoppedSince() > 0)) {
+					at = typing
+						? new Waiting(at.reason(), at.level(), at.pen(), at.since(), at.until(), at.wrong(), at.stopped(), now)
+						: new Waiting(at.reason(), at.level(), at.pen(), at.since(), at.until(), at.wrong(), at.stoppedFor(now, cap), 0);
+					waiting.put(player.getUUID(), at);
+				}
+				long elapsed = now - at.since() - at.stoppedFor(now, cap);
+				if (elapsed > config.timeoutSeconds * 1000L) {
 					player.connection.disconnect(Component.literal("No password given."));
 					continue;
 				}
 				if (server.getTickCount() % 20 == 0) {
-					long left = config.timeoutSeconds - (now - at.since()) / 1000L;
-					player.sendOverlayMessage(Component.literal("Press T and type the password: " + left + "s left")
-						.withStyle(ChatFormatting.YELLOW));
+					long left = config.timeoutSeconds - elapsed / 1000L;
+					boolean boxed = PasswordBox.isOpen(player);
+					String line = typing ? "Clock stopped while you type: " + left + "s left"
+						: boxed ? "Type the password in the box: " + left + "s left"
+						: PasswordBox.canShow(player) ? "Press T and type the password, or /login for the box: " + left + "s left"
+						: "Press T and type the password: " + left + "s left";
+					player.sendOverlayMessage(Component.literal(line).withStyle(ChatFormatting.YELLOW));
+					if (boxed) PasswordBox.status(player, typing ? "The clock stops while this is open: " + left + "s left."
+						: "The clock is running: " + left + "s left.");
 				}
 			} else {
 				if (at.until() >= 0 && now >= at.until()) {

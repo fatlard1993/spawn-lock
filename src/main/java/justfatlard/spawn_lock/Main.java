@@ -59,6 +59,12 @@ public class Main implements ModInitializer {
 		// value they listen for is told to whoever stands there.
 		PandoricalApi.content().registerModAssets(MOD_ID);
 		SpawnAmbience.register();
+		PasswordBox.register();
+		// A newcomer whose game finished its handshake after they were taken to the door: the box
+		// now, since it could not be shown before.
+		PandoricalApi.onPlayerReady(player -> {
+			if (Gate.isAtDoor(player) && !PasswordBox.isOpen(player)) PasswordBox.show(player);
+		});
 
 		config = SpawnLockConfig.load();
 		if (config.unreadable()) {
@@ -132,6 +138,20 @@ public class Main implements ModInitializer {
 					}))
 					.executes(context -> unjail(context.getSource(), StringArgument.getString(context, "player")))));
 			dispatcher.register(Commands.literal("login")
+				// With nothing after it, the password box again, for a game that closed it.
+				.executes(context -> {
+					ServerPlayer player = context.getSource().getPlayerOrException();
+					if (!Gate.isAtDoor(player)) {
+						context.getSource().sendSuccess(() -> Component.literal("You are already in."), false);
+						return 1;
+					}
+					if (!PasswordBox.canShow(player)) {
+						context.getSource().sendFailure(Component.literal("Say /login <password>, or type the password in chat."));
+						return 0;
+					}
+					PasswordBox.show(player);
+					return 1;
+				})
 				.then(Commands.argument("password", StringArgument.greedyString())
 					.executes(context -> {
 						ServerPlayer player = context.getSource().getPlayerOrException();

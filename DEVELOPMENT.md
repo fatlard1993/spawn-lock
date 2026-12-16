@@ -10,6 +10,7 @@ For what the mod is and how it plays, see [README.md](README.md).
 | `Gate.java` | Who is held, why and for how long: the pen, the wall, the countdown, the way home |
 | `Lobby.java` | The lobby dimension as a Pandorical realm, its platform, the way back kept on the player, and the pen as a keeper that only an operator's word gets anyone out of |
 | `SpawnLockConfig.java` | The password, the memory of who said it, the passes, the jails, and the file they live in |
+| `PasswordBox.java` | The password box a Pandorical client is shown at the door, which the clock stands still for while it is open |
 | `Passes.java` | The pass a Pandorical client keeps once let in, through Pandorical's keepsakes |
 | `MenuPage.java` | The allowed list and where the pen is, on the Pandorical mods menu, operators only |
 | `mixin/ChatCommandMixin.java` | While held, at the door or in the jail, the only command is `/login` |

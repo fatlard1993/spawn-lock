@@ -29,6 +29,11 @@ public final class SpawnLockConfig {
 	public String password = "";
 	/** Seconds a newcomer has to say it before being shown out. */
 	public int timeoutSeconds = 90;
+	/**
+	 * Seconds in all the clock may stand still while a newcomer has the password box open, on top
+	 * of {@link #timeoutSeconds}; past that it runs with the box open. 0 never stops it.
+	 */
+	public int typingSeconds = 300;
 	/** Wrong answers before being shown out. */
 	public int attempts = 3;
 	public static final String PEN_SPAWN = "spawn";
