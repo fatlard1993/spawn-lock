@@ -1,6 +1,6 @@
 # Spawn Lock
 
-<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/spawn-lock"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/spawn-lock"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Get it on ender index"></a>
 
 A pen at the spawn, for two kinds of people: the ones who have not said the password yet, and the ones an operator has put there.
 
