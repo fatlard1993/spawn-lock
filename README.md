@@ -1,5 +1,7 @@
 # Spawn Lock
 
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/spawn-lock"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+
 A pen at the spawn, for two kinds of people: the ones who have not said the password yet, and the ones an operator has put there.
 
 **A password at the door.** A newcomer is held at the spawn, unseen, and asked for the password big on the screen, in the action bar with a countdown, and in chat. They say it in chat, or as `/login <password>`, so a stock client with no mods can say it, and what is said at the door never reaches anyone else. They have a minute and a half and three tries; then they are back at the server list. A name together with the address it came from is remembered after that and walks straight in, for good unless the server wipes the memory now and then and asks again. A game with Pandorical is also handed a pass when it is let in, and the pass lets that name back in from any address, so a household whose provider hands it a new address every few days is not asked again each time. A game without Pandorical is known by its address alone.
